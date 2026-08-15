@@ -42,7 +42,7 @@ export function createTimeline<State extends object>(
       const currentTime = clampTimelineTime(
         time,
         definition.duration
-      )
+      );
 
       const status: TimelineStatus =
         currentTime === definition.duration
