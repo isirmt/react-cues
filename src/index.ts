@@ -31,5 +31,6 @@ export type {
 } from "./core/timelineTypes";
 
 export type {
+  CreateTimelineOptions,
   Timeline,
 } from "./core/timeline";
