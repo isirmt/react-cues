@@ -1,4 +1,4 @@
-export { effect, set } from "./core/action";
+export { effect, set } from "./core/actions";
 export { ManualClock } from "./core/manualClock";
 
 export type {
@@ -6,7 +6,7 @@ export type {
   EffectCallback,
   StateAction,
   TimelineAction,
-} from "./core/action";
+} from "./core/actions";
 
 export type {
   CancelTick,

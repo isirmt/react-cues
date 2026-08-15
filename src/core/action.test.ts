@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { effect, set } from "./action";
+import { effect, set } from "./actions";
 
 describe("set", () => {
   it("creates a state action", () => {
