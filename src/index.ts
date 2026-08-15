@@ -5,3 +5,8 @@ export type {
   Clock,
   TickCallback,
 } from "./core/clock";
+
+export type {
+  TimelineSnapshot,
+  TimelineState,
+} from "./core/timelineTypes";
