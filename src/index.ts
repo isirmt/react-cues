@@ -2,6 +2,7 @@ export { effect, set } from "./core/actions";
 export { at } from "./core/cue";
 export { defineTimeline } from "./core/definition";
 export { ManualClock } from "./core/manualClock";
+export { createTimeline } from "./core/timeline";
 
 export type {
   EffectAction,
@@ -27,3 +28,7 @@ export type {
   TimelineSnapshot,
   TimelineStatus,
 } from "./core/timelineTypes";
+
+export type {
+  Timeline,
+} from "./core/timeline";

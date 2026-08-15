@@ -4,7 +4,7 @@ export function resolveStateAt<State extends object>(
   definition: TimelineDefinition<State>,
   time: number
 ): Readonly<State> {
-  const currentTime = clampTime(
+  const currentTime = clampTimelineTime(
     time,
     definition.duration
   );
@@ -31,7 +31,7 @@ export function resolveStateAt<State extends object>(
   return state;
 }
 
-function clampTime(
+export function clampTimelineTime(
   time: number,
   duration: number,
 ): number {
