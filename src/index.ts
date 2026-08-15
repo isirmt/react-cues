@@ -1,3 +1,5 @@
+export { ManualClock } from "./core/manualClock";
+
 export type {
   CancelTick,
   Clock,
