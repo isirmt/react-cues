@@ -8,5 +8,5 @@ export type {
 
 export type {
   TimelineSnapshot,
-  TimelineState,
+  TimelineStatus,
 } from "./core/timelineTypes";

@@ -1,4 +1,4 @@
-export type TimelineState =
+export type TimelineStatus =
   | "idle"
   | "playing"
   | "paused"
@@ -8,6 +8,6 @@ export type TimelineState =
 export interface TimelineSnapshot<State extends object> {
   readonly currentTime: number;
   readonly duration: number;
-  readonly status: TimelineState;
+  readonly status: TimelineStatus;
   readonly state: Readonly<State>;
 }
