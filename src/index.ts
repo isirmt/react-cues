@@ -1,5 +1,6 @@
 export { effect, set } from "./core/actions";
 export { at } from "./core/cue";
+export { defineTimeline } from "./core/definition";
 export { ManualClock } from "./core/manualClock";
 
 export type {
@@ -10,6 +11,11 @@ export type {
 } from "./core/actions";
 
 export type { Cue } from "./core/cue";
+
+export type {
+  DefineTimelineOptions,
+  TimelineDefinition,
+} from "./core/definition";
 
 export type {
   CancelTick,
