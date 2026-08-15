@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { packageStatus } from "./index";
+import { ManualClock } from "./index";
 
-describe("package", () => {
-  it("exports its experimental status", () => {
-    expect(packageStatus).toBe("experimental");
+describe("ManualClock", () => {
+  it("exports ManualClock", () => {
+    const clock = new ManualClock();
+    expect(clock).toBeInstanceOf(ManualClock);
+    expect(clock.now()).toBe(0);
   });
 });
