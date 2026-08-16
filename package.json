@@ -1,7 +1,17 @@
 {
   "name": "@isirmt/react-cues",
   "version": "0.1.0-alpha.0",
+  "publishConfig": {
+    "access": "public",
+    "tag": "alpha"
+  },
   "description": "Declarative timeline and temporal state engine for React",
+  "keywords": [
+    "react",
+    "timeline",
+    "animation",
+    "state"
+  ],
   "type": "module",
   "license": "MIT",
   "sideEffects": false,
@@ -23,7 +33,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "format": "prettier . --write",
-    "format:check": "prettier . --check"
+    "format:check": "prettier . --check",
+    "prepack": "pnpm run build",
+    "prepublishOnly": "pnpm run format:check && pnpm run typecheck && pnpm run test"
   },
   "packageManager": "pnpm@10.30.3",
   "peerDependencies": {
