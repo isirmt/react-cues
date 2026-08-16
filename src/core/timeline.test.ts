@@ -453,4 +453,211 @@ describe("createTimeline", () => {
     );
     expect(requestTick).not.toHaveBeenCalled();
   });
+
+  it("runs effects when playback crosses their times", () => {
+    const first = vi.fn();
+    const second = vi.fn();
+
+    const definition = defineTimeline({
+      initialState: {},
+      duration: 100,
+      cues: [
+        at(50, effect(first)),
+        at(100, effect(second)),
+      ],
+    });
+
+    const clock = new ManualClock();
+    const timeline = createTimeline(
+      definition,
+      { clock },
+    );
+
+    timeline.play();
+
+    clock.advance(49);
+
+    expect(first).not.toHaveBeenCalled();
+    expect(second).not.toHaveBeenCalled();
+
+    clock.advance(1);
+
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).not.toHaveBeenCalled();
+
+    clock.advance(50);
+
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(timeline.getSnapshot().status).toBe(
+      "finished",
+    );
+  });
+
+  it("runs crossed effects in definition order", () => {
+    const calls: string[] = [];
+
+    const definition = defineTimeline({
+      initialState: {},
+      duration: 100,
+      cues: [
+        at(
+          50,
+          effect(() => {
+            calls.push("first");
+          }),
+        ),
+        at(
+          50,
+          effect(() => {
+            calls.push("second");
+          }),
+        ),
+        at(
+          80,
+          effect(() => {
+            calls.push("third");
+          }),
+        ),
+      ],
+    });
+
+    const clock = new ManualClock();
+    const timeline = createTimeline(
+      definition,
+      { clock },
+    );
+
+    timeline.play();
+    clock.advance(100);
+
+    expect(calls).toEqual([
+      "first",
+      "second",
+      "third",
+    ]);
+  });
+
+  it("does not repeat an effect after pausing and resuming", () => {
+    const run = vi.fn();
+
+    const definition = defineTimeline({
+      initialState: {},
+      duration: 100,
+      cues: [
+        at(50, effect(run)),
+      ],
+    });
+
+    const clock = new ManualClock();
+    const timeline = createTimeline(
+      definition,
+      { clock },
+    );
+
+    timeline.play();
+    clock.advance(50);
+
+    expect(run).toHaveBeenCalledTimes(1);
+
+    timeline.pause();
+    clock.advance(500);
+
+    timeline.play();
+    clock.advance(10);
+
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(timeline.currentTime).toBe(60);
+  });
+
+  it("skips effects crossed by a forward seek during playback", () => {
+    const skipped = vi.fn();
+    const reached = vi.fn();
+
+    const definition = defineTimeline({
+      initialState: {},
+      duration: 120,
+      cues: [
+        at(50, effect(skipped)),
+        at(100, effect(reached)),
+      ],
+    });
+
+    const clock = new ManualClock();
+    const timeline = createTimeline(
+      definition,
+      { clock },
+    );
+
+    timeline.play();
+    clock.advance(20);
+
+    timeline.seek(80);
+
+    expect(skipped).not.toHaveBeenCalled();
+    expect(reached).not.toHaveBeenCalled();
+
+    clock.advance(20);
+
+    expect(skipped).not.toHaveBeenCalled();
+    expect(reached).toHaveBeenCalledTimes(1);
+  });
+
+  it("runs an effect again after seeking backward and crossing it again", () => {
+    const run = vi.fn();
+
+    const definition = defineTimeline({
+      initialState: {},
+      duration: 100,
+      cues: [
+        at(50, effect(run)),
+      ],
+    });
+
+    const clock = new ManualClock();
+    const timeline = createTimeline(
+      definition,
+      { clock },
+    );
+
+    timeline.play();
+    clock.advance(50);
+
+    expect(run).toHaveBeenCalledTimes(1);
+
+    timeline.seek(20);
+    clock.advance(30);
+
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it("runs zero-time effects when playback starts and restarts", () => {
+    const run = vi.fn();
+
+    const definition = defineTimeline({
+      initialState: {},
+      duration: 100,
+      cues: [
+        at(0, effect(run)),
+      ],
+    });
+
+    const clock = new ManualClock();
+    const timeline = createTimeline(
+      definition,
+      { clock },
+    );
+
+    timeline.play();
+    expect(run).toHaveBeenCalledTimes(1);
+
+    timeline.play();
+    expect(run).toHaveBeenCalledTimes(1);
+
+    clock.advance(100);
+
+    // Timeline is finished, so playing again should restart from zero
+    timeline.play();
+    expect(run).toHaveBeenCalledTimes(2);
+  });
 });

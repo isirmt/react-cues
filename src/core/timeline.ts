@@ -40,6 +40,7 @@ export function createTimeline<State extends object>(
   };
 
   let playbackStartedAt = 0;
+  let effectCursor = Number.NEGATIVE_INFINITY;
   let cancelTick: CancelTick | undefined;
 
   function updateSnapshot(
@@ -52,6 +53,27 @@ export function createTimeline<State extends object>(
       status,
       state: resolveStateAt(definition, currentTime),
     };
+  }
+
+  function runEffectsThrough(
+    currentTime: number,
+  ): void {
+    const previousEffectTime = effectCursor;
+    effectCursor = currentTime;
+
+    for (const cue of definition.cues) {
+      if (cue.time <= previousEffectTime) {
+        continue;
+      }
+
+      if (cue.time > currentTime) {
+        break;
+      }
+
+      if (cue.action.type === "effect") {
+        cue.action.run();
+      }
+    }
   }
 
   function getPlaybackTime(): number {
@@ -79,14 +101,21 @@ export function createTimeline<State extends object>(
 
     const currentTime = getPlaybackTime();
 
-    if (currentTime === definition.duration) {
-      updateSnapshot(currentTime, "finished");
-      return;
+    const status: TimelineStatus =
+      currentTime === definition.duration
+        ? "finished"
+        : "playing";
+
+    updateSnapshot(
+      currentTime,
+      status,
+    );
+
+    if (status === "playing") {
+      scheduleTick();
     }
 
-    updateSnapshot(currentTime, "playing");
-
-    scheduleTick();
+    runEffectsThrough(currentTime);
   }
 
   function play(): void {
@@ -94,21 +123,31 @@ export function createTimeline<State extends object>(
       return;
     }
 
+    const isRestarting = snapshot.status === "finished";
+
+    if (isRestarting) {
+      effectCursor = Number.NEGATIVE_INFINITY;
+    }
+
+    const currentTime = isRestarting
+      ? 0
+      : snapshot.currentTime;
+
     if (definition.duration === 0) {
       updateSnapshot(0, "finished");
+      runEffectsThrough(0);
       return;
     }
 
-    const currentTime =
-      snapshot.status === "finished"
-        ? 0
-        : snapshot.currentTime;
-
     playbackStartedAt = clock.now() - currentTime;
 
-    updateSnapshot(currentTime, "playing");
+    updateSnapshot(
+      currentTime,
+      "playing",
+    );
 
     scheduleTick();
+    runEffectsThrough(currentTime);
   }
 
   function pause(): void {
@@ -124,7 +163,12 @@ export function createTimeline<State extends object>(
         ? "finished"
         : "paused";
 
-    updateSnapshot(currentTime, status);
+    updateSnapshot(
+      currentTime,
+      status,
+    );
+
+    runEffectsThrough(currentTime);
   }
 
   function seek(time: number): void {
@@ -150,7 +194,12 @@ export function createTimeline<State extends object>(
       }
     }
 
-    updateSnapshot(currentTime, status);
+    effectCursor = currentTime;
+
+    updateSnapshot(
+      currentTime,
+      status,
+    );
   }
 
   return {
