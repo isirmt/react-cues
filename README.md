@@ -1,7 +1,101 @@
 # @isirmt/react-cues
 
-Declarative timeline and temporal state engine for React.
+A declarative timeline and temporal state engine for React.
 
-## Status
+> Experimental: This package is currently in alpha. APIs may change before `1.0.0`.
 
-Experimental.
+## Features
+
+- Define state changes and effects on a timeline
+- Play, pause, seek, and restart after finishing
+- Run effects only during forward playback
+- Subscribe to snapshots from React
+- Use the core timeline independently from React
+
+## Installation
+
+```bash
+pnpm add @isirmt/react-cues
+```
+
+(React 18 or 19 is required)
+
+## Quick Start
+
+```tsx
+import {
+  at,
+  defineTimeline,
+  effect,
+  set,
+  useTimeline,
+} from "@isirmt/react-cues";
+
+type DemoState = {
+  phase: "idle" | "active" | "done";
+  visible: boolean;
+};
+
+const definition = defineTimeline<DemoState>({
+  initialState: {
+    phase: "idle",
+    visible: false,
+  },
+  duration: 1500,
+  cues: [
+    at(0, set("visible", true)),
+    at(500, set("phase", "active")),
+    at(
+      1000,
+      effect(() => {
+        console.log("1000ms");
+      }),
+    ),
+    at(1500, set("phase", "done")),
+  ],
+});
+
+export function Demo() {
+  const { timeline, snapshot } = useTimeline(definition);
+
+  const { currentTime, duration, status, state } = snapshot;
+
+  return (
+    <section className={state.visible ? "field visible" : "field"}>
+      <p>Time: {currentTime}ms</p>
+      <p>Status: {status}</p>
+      <p>Phase: {state.phase}</p>
+
+      <button onClick={() => timeline.play()}>Play</button>
+
+      <button onClick={() => timeline.pause()}>Pause</button>
+
+      <button onClick={() => timeline.seek(0)}>Reset</button>
+
+      <input
+        type="range"
+        min={0}
+        max={duration}
+        value={currentTime}
+        onChange={(event) => {
+          timeline.seek(Number(event.currentTarget.value));
+        }}
+      />
+    </section>
+  );
+}
+```
+
+## Development
+
+```bash
+pnpm install
+pnpm run test
+pnpm run typecheck
+pnpm run build
+pnpm run format:check
+```
+
+## License
+
+MIT
