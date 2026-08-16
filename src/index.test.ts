@@ -7,6 +7,7 @@ import {
   defineTimeline,
   effect,
   set,
+  useTimelineSnapshot,
   type TimelineStatus,
 } from "./index";
 
@@ -119,5 +120,9 @@ describe("package exports", () => {
     ]);
 
     unsubscribe();
+  });
+
+  it("exports useTimelineSnapshot", () => {
+    expect(useTimelineSnapshot).toBeTypeOf("function");
   });
 });

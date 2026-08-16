@@ -4,6 +4,7 @@ export { defineTimeline } from "./core/definition";
 export { ManualClock } from "./core/manualClock";
 export { AnimationFrameClock } from "./core/animationFrameClock";
 export { createTimeline } from "./core/timeline";
+export { useTimelineSnapshot } from "./react/useTimelineSnapshot";
 
 export type {
   EffectAction,
