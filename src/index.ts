@@ -33,4 +33,6 @@ export type {
 export type {
   CreateTimelineOptions,
   Timeline,
+  TimelineListener,
+  TimelineUnsubscribe,
 } from "./core/timeline";

@@ -660,4 +660,170 @@ describe("createTimeline", () => {
     timeline.play();
     expect(run).toHaveBeenCalledTimes(2);
   });
+
+  it("notifies subscribers after updating the snapshot", () => {
+    const definition = defineTimeline({
+      initialState: {
+        value: 0,
+      },
+      duration: 100,
+      cues: [
+        at(50, set("value", 1)),
+      ],
+    });
+
+    const timeline = createTimeline(definition);
+
+    const observed: Array<{
+      currentTime: number;
+      value: number;
+    }> = [];
+
+    const listener = vi.fn(() => {
+      const snapshot = timeline.getSnapshot();
+
+      observed.push({
+        currentTime: snapshot.currentTime,
+        value: snapshot.state.value,
+      });
+    });
+
+    const unsubscribe = timeline.subscribe(listener);
+
+    expect(listener).not.toHaveBeenCalled();
+
+    timeline.seek(50);
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(observed).toEqual([
+      {
+        currentTime: 50,
+        value: 1,
+      },
+    ]);
+
+    unsubscribe();
+  });
+
+  it("notifies subscribers during playback controls", () => {
+    const definition = defineTimeline({
+      initialState: {},
+      duration: 100,
+      cues: [],
+    });
+
+    const clock = new ManualClock();
+    const timeline = createTimeline(
+      definition,
+      { clock },
+    );
+
+    const listener = vi.fn();
+
+    timeline.subscribe(listener);
+
+    timeline.play();
+
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    clock.advance(25);
+
+    expect(listener).toHaveBeenCalledTimes(2);
+
+    timeline.pause();
+
+    expect(listener).toHaveBeenCalledTimes(3);
+
+    clock.advance(25);
+
+    expect(listener).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not notify for playback control no-ops", () => {
+    const definition = defineTimeline({
+      initialState: {},
+      duration: 100,
+      cues: [],
+    });
+
+    const clock = new ManualClock();
+    const timeline = createTimeline(
+      definition,
+      { clock },
+    );
+
+    const listener = vi.fn();
+
+    timeline.subscribe(listener);
+
+    timeline.pause();
+
+    expect(listener).not.toHaveBeenCalled();
+
+    timeline.play();
+
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    timeline.play();
+
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    timeline.pause();
+
+    expect(listener).toHaveBeenCalledTimes(2);
+
+    timeline.pause();
+
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it("stops notifying an unsubscribed listener", () => {
+    const definition = defineTimeline({
+      initialState: {},
+      duration: 100,
+      cues: [],
+    });
+
+    const timeline = createTimeline(definition);
+
+    const first = vi.fn();
+    const second = vi.fn();
+
+    const unsubscribeFirst = timeline.subscribe(first);
+
+    timeline.subscribe(second);
+
+    timeline.seek(25);
+
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledTimes(1);
+
+    unsubscribeFirst();
+
+    unsubscribeFirst();
+
+    timeline.seek(50);
+
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not notify when seek rejects an invalid time", () => {
+    const definition = defineTimeline({
+      initialState: {},
+      duration: 100,
+      cues: [],
+    });
+
+    const timeline = createTimeline(definition);
+    const listener = vi.fn();
+
+    timeline.subscribe(listener);
+
+    expect(() => {
+      timeline.seek(Number.NaN);
+    }).toThrow(RangeError);
+
+    expect(listener).not.toHaveBeenCalled();
+  });
 });

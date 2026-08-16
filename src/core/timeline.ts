@@ -12,9 +12,16 @@ import type {
   TimelineStatus,
 } from "./timelineTypes";
 
+export type TimelineListener = () => void;
+export type TimelineUnsubscribe = () => void;
+
 export interface Timeline<State extends object> {
   readonly currentTime: number;
   readonly duration: number;
+
+  subscribe(
+    listener: TimelineListener,
+  ): TimelineUnsubscribe;
 
   getSnapshot(): TimelineSnapshot<State>;
   seek(time: number): void;
@@ -43,6 +50,28 @@ export function createTimeline<State extends object>(
   let effectCursor = Number.NEGATIVE_INFINITY;
   let cancelTick: CancelTick | undefined;
 
+  const listeners = new Set<TimelineListener>();
+
+  function subscribe(
+    listener: TimelineListener,
+  ): TimelineUnsubscribe {
+    listeners.add(listener);
+
+    return () => {
+      listeners.delete(listener);
+    };
+  }
+
+  function notifyListeners(): void {
+    const currentListeners = [
+      ...listeners,
+    ];
+
+    for (const listener of currentListeners) {
+      listener();
+    }
+  }
+
   function updateSnapshot(
     currentTime: number,
     status: TimelineStatus,
@@ -53,6 +82,8 @@ export function createTimeline<State extends object>(
       status,
       state: resolveStateAt(definition, currentTime),
     };
+
+    notifyListeners();
   }
 
   function runEffectsThrough(
@@ -89,6 +120,10 @@ export function createTimeline<State extends object>(
   }
 
   function scheduleTick(): void {
+    if (cancelTick !== undefined) {
+      return;
+    }
+
     cancelTick = clock.requestTick(handleTick);
   }
 
@@ -212,6 +247,7 @@ export function createTimeline<State extends object>(
     getSnapshot() {
       return snapshot;
     },
+    subscribe,
     seek,
     play,
     pause,
