@@ -826,4 +826,147 @@ describe("createTimeline", () => {
 
     expect(listener).not.toHaveBeenCalled();
   });
+
+  it("disposes the timeline and notifies subscribers once", () => {
+    const definition = defineTimeline({
+      initialState: {
+        value: 0,
+      },
+      duration: 100,
+      cues: [],
+    });
+
+    const timeline = createTimeline(definition);
+    const observedStatuses: string[] = [];
+
+    const listener = vi.fn(() => {
+      observedStatuses.push(
+        timeline.getSnapshot().status,
+      );
+    });
+
+    timeline.subscribe(listener);
+
+    timeline.dispose();
+
+    const disposedSnapshot =
+      timeline.getSnapshot();
+
+    expect(disposedSnapshot).toEqual({
+      currentTime: 0,
+      duration: 100,
+      status: "disposed",
+      state: {
+        value: 0,
+      },
+    });
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(observedStatuses).toEqual([
+      "disposed",
+    ]);
+
+    timeline.dispose();
+
+    expect(timeline.getSnapshot()).toBe(
+      disposedSnapshot,
+    );
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("cancels playback when disposed", () => {
+    const run = vi.fn();
+
+    const definition = defineTimeline({
+      initialState: {},
+      duration: 100,
+      cues: [
+        at(50, effect(run)),
+      ],
+    });
+
+    const clock = new ManualClock();
+    const timeline = createTimeline(
+      definition,
+      { clock },
+    );
+
+    timeline.play();
+    clock.advance(25);
+
+    timeline.dispose();
+
+    const disposedSnapshot = timeline.getSnapshot();
+
+    expect(disposedSnapshot.currentTime).toBe(25);
+    expect(disposedSnapshot.status).toBe(
+      "disposed",
+    );
+
+    clock.advance(100);
+
+    expect(timeline.getSnapshot()).toBe(
+      disposedSnapshot,
+    );
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("ignores playback controls after disposal", () => {
+    const definition = defineTimeline({
+      initialState: {
+        value: 0,
+      },
+      duration: 100,
+      cues: [
+        at(50, set("value", 1)),
+      ],
+    });
+
+    const timeline = createTimeline(definition);
+
+    timeline.dispose();
+
+    const disposedSnapshot = timeline.getSnapshot();
+
+    timeline.seek(50);
+    timeline.play();
+    timeline.pause();
+
+    expect(timeline.getSnapshot()).toBe(
+      disposedSnapshot,
+    );
+
+    expect(timeline.getSnapshot()).toEqual({
+      currentTime: 0,
+      duration: 100,
+      status: "disposed",
+      state: {
+        value: 0,
+      },
+    });
+  });
+
+  it("ignores subscriptions after disposal", () => {
+    const definition = defineTimeline({
+      initialState: {},
+      duration: 100,
+      cues: [],
+    });
+
+    const timeline = createTimeline(definition);
+
+    timeline.dispose();
+
+    const listener = vi.fn();
+    const unsubscribe = timeline.subscribe(listener);
+
+    timeline.dispose();
+
+    expect(listener).not.toHaveBeenCalled();
+
+    expect(() => {
+      unsubscribe();
+      unsubscribe();
+    }).not.toThrow();
+  });
 });

@@ -27,6 +27,7 @@ export interface Timeline<State extends object> {
   seek(time: number): void;
   play(): void;
   pause(): void;
+  dispose(): void;
 }
 
 export interface CreateTimelineOptions {
@@ -55,6 +56,10 @@ export function createTimeline<State extends object>(
   function subscribe(
     listener: TimelineListener,
   ): TimelineUnsubscribe {
+    if (snapshot.status === "disposed") {
+      return () => { };
+    }
+
     listeners.add(listener);
 
     return () => {
@@ -154,7 +159,10 @@ export function createTimeline<State extends object>(
   }
 
   function play(): void {
-    if (snapshot.status === "playing") {
+    if (
+      snapshot.status === "playing" ||
+      snapshot.status === "disposed"
+    ) {
       return;
     }
 
@@ -207,6 +215,10 @@ export function createTimeline<State extends object>(
   }
 
   function seek(time: number): void {
+    if (snapshot.status === "disposed") {
+      return;
+    }
+
     const currentTime = clampTimelineTime(
       time,
       definition.duration
@@ -237,6 +249,23 @@ export function createTimeline<State extends object>(
     );
   }
 
+  function dispose(): void {
+    if (snapshot.status === "disposed") {
+      return;
+    }
+
+    cancelScheduledTick();
+
+    try {
+      updateSnapshot(
+        snapshot.currentTime,
+        "disposed",
+      );
+    } finally {
+      listeners.clear();
+    }
+  }
+
   return {
     get currentTime() {
       return snapshot.currentTime;
@@ -251,5 +280,6 @@ export function createTimeline<State extends object>(
     seek,
     play,
     pause,
+    dispose,
   };
 }
