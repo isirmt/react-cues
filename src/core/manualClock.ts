@@ -1,8 +1,4 @@
-import type {
-  CancelTick,
-  Clock,
-  TickCallback,
-} from "./clock";
+import type { CancelTick, Clock, TickCallback } from "./clock";
 
 export class ManualClock implements Clock {
   #currentTime = 0;
@@ -27,7 +23,7 @@ export class ManualClock implements Clock {
   advance(milliseconds: number): void {
     if (!Number.isFinite(milliseconds) || milliseconds < 0) {
       throw new RangeError(
-        `milliseconds must be a finite, non-negative number`
+        `milliseconds must be a finite, non-negative number`,
       );
     }
 

@@ -1,9 +1,5 @@
 export type TimelineStatus =
-  | "idle"
-  | "playing"
-  | "paused"
-  | "finished"
-  | "disposed";
+  "idle" | "playing" | "paused" | "finished" | "disposed";
 
 export interface TimelineSnapshot<State extends object> {
   readonly currentTime: number;

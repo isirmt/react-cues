@@ -11,10 +11,7 @@ describe("resolveStateAt", () => {
         visible: false,
         count: 0,
       },
-      cues: [
-        at(100, set("visible", true)),
-        at(200, set("count", 1)),
-      ],
+      cues: [at(100, set("visible", true)), at(200, set("count", 1))],
     });
 
     expect(resolveStateAt(definition, 200)).toEqual({
@@ -38,10 +35,7 @@ describe("resolveStateAt", () => {
       initialState: {
         value: 0,
       },
-      cues: [
-        at(100, set("value", 1)),
-        at(100, set("value", 2)),
-      ],
+      cues: [at(100, set("value", 1)), at(100, set("value", 2))],
     });
 
     expect(resolveStateAt(definition, 100)).toEqual({
@@ -56,10 +50,7 @@ describe("resolveStateAt", () => {
       initialState: {
         visible: false,
       },
-      cues: [
-        at(100, effect(run)),
-        at(200, set("visible", true)),
-      ],
+      cues: [at(100, effect(run)), at(200, set("visible", true))],
     });
 
     expect(resolveStateAt(definition, 200)).toEqual({
@@ -74,10 +65,7 @@ describe("resolveStateAt", () => {
         value: 0,
       },
       duration: 100,
-      cues: [
-        at(0, set("value", 1)),
-        at(100, set("value", 2)),
-      ],
+      cues: [at(0, set("value", 1)), at(100, set("value", 2))],
     });
 
     expect(resolveStateAt(definition, -100)).toEqual({
@@ -94,9 +82,7 @@ describe("resolveStateAt", () => {
       initialState: {
         visible: false,
       },
-      cues: [
-        at(100, set("visible", true)),
-      ],
+      cues: [at(100, set("visible", true))],
     });
 
     const state = resolveStateAt(definition, 100);
@@ -107,11 +93,7 @@ describe("resolveStateAt", () => {
     });
   });
 
-  it.each([
-    Number.NaN,
-    Number.POSITIVE_INFINITY,
-    Number.NEGATIVE_INFINITY,
-  ])(
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
     "rejects a non-finite time: %s",
     (time) => {
       const definition = defineTimeline({
@@ -119,9 +101,7 @@ describe("resolveStateAt", () => {
         cues: [],
       });
 
-      expect(() =>
-        resolveStateAt(definition, time),
-      ).toThrow(RangeError);
+      expect(() => resolveStateAt(definition, time)).toThrow(RangeError);
     },
   );
 });

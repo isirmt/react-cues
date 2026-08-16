@@ -1,8 +1,4 @@
-import type {
-  CancelTick,
-  Clock,
-  TickCallback,
-} from "./clock";
+import type { CancelTick, Clock, TickCallback } from "./clock";
 
 export class AnimationFrameClock implements Clock {
   now(): number {

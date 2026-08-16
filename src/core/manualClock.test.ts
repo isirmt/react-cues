@@ -14,7 +14,7 @@ describe("ManualClock", () => {
     clock.advance(250);
 
     expect(clock.now()).toBe(750);
-  })
+  });
 
   it("runs a scheduled callback once on the next advance", () => {
     const clock = new ManualClock();
@@ -76,6 +76,6 @@ describe("ManualClock", () => {
 
       expect(() => clock.advance(milliseconds)).toThrow(RangeError);
       expect(clock.now()).toBe(0);
-    }
+    },
   );
 });

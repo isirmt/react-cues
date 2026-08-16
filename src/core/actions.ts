@@ -1,6 +1,6 @@
 export interface StateAction<
   Key extends PropertyKey = PropertyKey,
-  Value = unknown
+  Value = unknown,
 > {
   readonly type: "set";
   readonly key: Key;
@@ -16,10 +16,9 @@ export interface EffectAction {
 
 export type TimelineAction = StateAction | EffectAction;
 
-
 export function set<Key extends PropertyKey, Value>(
   key: Key,
-  value: Value
+  value: Value,
 ): StateAction<Key, Value> {
   return {
     type: "set",

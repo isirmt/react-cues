@@ -1,9 +1,4 @@
-import {
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { effect, set } from "./actions";
 import { at } from "./cue";
 import { defineTimeline } from "./definition";
@@ -17,9 +12,7 @@ describe("createTimeline", () => {
         visible: false,
       },
       duration: 100,
-      cues: [
-        at(0, set("visible", true)),
-      ],
+      cues: [at(0, set("visible", true))],
     });
 
     const timeline = createTimeline(definition);
@@ -45,10 +38,7 @@ describe("createTimeline", () => {
         count: 0,
       },
       duration: 300,
-      cues: [
-        at(100, set("visible", true)),
-        at(200, set("count", 1)),
-      ],
+      cues: [at(100, set("visible", true)), at(200, set("count", 1))],
     });
 
     const timeline = createTimeline(definition);
@@ -84,9 +74,7 @@ describe("createTimeline", () => {
         value: 0,
       },
       duration: 200,
-      cues: [
-        at(100, set("value", 1)),
-      ],
+      cues: [at(100, set("value", 1))],
     });
 
     const timeline = createTimeline(definition);
@@ -94,16 +82,12 @@ describe("createTimeline", () => {
     timeline.seek(1000);
 
     expect(timeline.currentTime).toBe(200);
-    expect(timeline.getSnapshot().status).toBe(
-      "finished",
-    );
+    expect(timeline.getSnapshot().status).toBe("finished");
 
     timeline.seek(-100);
 
     expect(timeline.currentTime).toBe(0);
-    expect(timeline.getSnapshot().status).toBe(
-      "paused",
-    );
+    expect(timeline.getSnapshot().status).toBe("paused");
   });
 
   it("does not run effects during seek", () => {
@@ -112,9 +96,7 @@ describe("createTimeline", () => {
     const definition = defineTimeline({
       initialState: {},
       duration: 100,
-      cues: [
-        at(50, effect(run)),
-      ],
+      cues: [at(50, effect(run))],
     });
 
     const timeline = createTimeline(definition);
@@ -124,11 +106,7 @@ describe("createTimeline", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
-  it.each([
-    Number.NaN,
-    Number.POSITIVE_INFINITY,
-    Number.NEGATIVE_INFINITY,
-  ])(
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
     "rejects a non-finite seek time: %s",
     (time) => {
       const definition = defineTimeline({
@@ -138,16 +116,11 @@ describe("createTimeline", () => {
       });
 
       const timeline = createTimeline(definition);
-      const previousSnapshot =
-        timeline.getSnapshot();
+      const previousSnapshot = timeline.getSnapshot();
 
-      expect(() =>
-        timeline.seek(time),
-      ).toThrow(RangeError);
+      expect(() => timeline.seek(time)).toThrow(RangeError);
 
-      expect(timeline.getSnapshot()).toBe(
-        previousSnapshot,
-      );
+      expect(timeline.getSnapshot()).toBe(previousSnapshot);
     },
   );
 
@@ -157,9 +130,7 @@ describe("createTimeline", () => {
         visible: false,
       },
       duration: 100,
-      cues: [
-        at(50, set("visible", true)),
-      ],
+      cues: [at(50, set("visible", true))],
     });
 
     const first = createTimeline(definition);
@@ -169,9 +140,7 @@ describe("createTimeline", () => {
 
     expect(first.currentTime).toBe(100);
     expect(second.currentTime).toBe(0);
-    expect(second.getSnapshot().status).toBe(
-      "idle",
-    );
+    expect(second.getSnapshot().status).toBe("idle");
   });
 
   it("plays and advances state on clock ticks", () => {
@@ -180,16 +149,11 @@ describe("createTimeline", () => {
         visible: false,
       },
       duration: 200,
-      cues: [
-        at(100, set("visible", true)),
-      ],
+      cues: [at(100, set("visible", true))],
     });
 
     const clock = new ManualClock();
-    const timeline = createTimeline(
-      definition,
-      { clock },
-    );
+    const timeline = createTimeline(definition, { clock });
 
     timeline.play();
 
@@ -205,16 +169,12 @@ describe("createTimeline", () => {
     clock.advance(99);
 
     expect(timeline.currentTime).toBe(99);
-    expect(
-      timeline.getSnapshot().state.visible,
-    ).toBe(false);
+    expect(timeline.getSnapshot().state.visible).toBe(false);
 
     clock.advance(1);
 
     expect(timeline.currentTime).toBe(100);
-    expect(
-      timeline.getSnapshot().state.visible,
-    ).toBe(true);
+    expect(timeline.getSnapshot().state.visible).toBe(true);
   });
 
   it("does not schedule another tick when already playing", () => {
@@ -225,15 +185,9 @@ describe("createTimeline", () => {
     });
 
     const clock = new ManualClock();
-    const requestTick = vi.spyOn(
-      clock,
-      "requestTick",
-    );
+    const requestTick = vi.spyOn(clock, "requestTick");
 
-    const timeline = createTimeline(
-      definition,
-      { clock },
-    );
+    const timeline = createTimeline(definition, { clock });
 
     timeline.play();
     timeline.play();
@@ -247,32 +201,24 @@ describe("createTimeline", () => {
         value: 0,
       },
       duration: 200,
-      cues: [
-        at(100, set("value", 1)),
-      ],
+      cues: [at(100, set("value", 1))],
     });
 
     const clock = new ManualClock();
-    const timeline = createTimeline(
-      definition,
-      { clock },
-    );
+    const timeline = createTimeline(definition, { clock });
 
     timeline.play();
     clock.advance(40);
     timeline.pause();
 
-    const pausedSnapshot =
-      timeline.getSnapshot();
+    const pausedSnapshot = timeline.getSnapshot();
 
     expect(pausedSnapshot.currentTime).toBe(40);
     expect(pausedSnapshot.status).toBe("paused");
 
     clock.advance(100);
 
-    expect(timeline.getSnapshot()).toBe(
-      pausedSnapshot,
-    );
+    expect(timeline.getSnapshot()).toBe(pausedSnapshot);
   });
 
   it("resumes playback from the paused time", () => {
@@ -281,16 +227,11 @@ describe("createTimeline", () => {
         visible: false,
       },
       duration: 200,
-      cues: [
-        at(100, set("visible", true)),
-      ],
+      cues: [at(100, set("visible", true))],
     });
 
     const clock = new ManualClock();
-    const timeline = createTimeline(
-      definition,
-      { clock },
-    );
+    const timeline = createTimeline(definition, { clock });
 
     timeline.play();
     clock.advance(80);
@@ -318,22 +259,16 @@ describe("createTimeline", () => {
         complete: false,
       },
       duration: 100,
-      cues: [
-        at(100, set("complete", true)),
-      ],
+      cues: [at(100, set("complete", true))],
     });
 
     const clock = new ManualClock();
-    const timeline = createTimeline(
-      definition,
-      { clock },
-    );
+    const timeline = createTimeline(definition, { clock });
 
     timeline.play();
     clock.advance(100);
 
-    const finishedSnapshot =
-      timeline.getSnapshot();
+    const finishedSnapshot = timeline.getSnapshot();
 
     expect(finishedSnapshot).toEqual({
       currentTime: 100,
@@ -346,9 +281,7 @@ describe("createTimeline", () => {
 
     clock.advance(100);
 
-    expect(timeline.getSnapshot()).toBe(
-      finishedSnapshot,
-    );
+    expect(timeline.getSnapshot()).toBe(finishedSnapshot);
   });
 
   it("restarts from zero when played after finishing", () => {
@@ -357,23 +290,16 @@ describe("createTimeline", () => {
         active: false,
       },
       duration: 100,
-      cues: [
-        at(50, set("active", true)),
-      ],
+      cues: [at(50, set("active", true))],
     });
 
     const clock = new ManualClock();
-    const timeline = createTimeline(
-      definition,
-      { clock },
-    );
+    const timeline = createTimeline(definition, { clock });
 
     timeline.play();
     clock.advance(100);
 
-    expect(
-      timeline.getSnapshot().state.active,
-    ).toBe(true);
+    expect(timeline.getSnapshot().state.active).toBe(true);
 
     timeline.play();
 
@@ -388,9 +314,7 @@ describe("createTimeline", () => {
 
     clock.advance(50);
 
-    expect(
-      timeline.getSnapshot().state.active,
-    ).toBe(true);
+    expect(timeline.getSnapshot().state.active).toBe(true);
   });
 
   it("continues from a new origin after seeking while playing", () => {
@@ -399,16 +323,11 @@ describe("createTimeline", () => {
         visible: false,
       },
       duration: 300,
-      cues: [
-        at(220, set("visible", true)),
-      ],
+      cues: [at(220, set("visible", true))],
     });
 
     const clock = new ManualClock();
-    const timeline = createTimeline(
-      definition,
-      { clock },
-    );
+    const timeline = createTimeline(definition, { clock });
 
     timeline.play();
     clock.advance(40);
@@ -416,16 +335,12 @@ describe("createTimeline", () => {
     timeline.seek(200);
 
     expect(timeline.currentTime).toBe(200);
-    expect(timeline.getSnapshot().status).toBe(
-      "playing",
-    );
+    expect(timeline.getSnapshot().status).toBe("playing");
 
     clock.advance(20);
 
     expect(timeline.currentTime).toBe(220);
-    expect(
-      timeline.getSnapshot().state.visible,
-    ).toBe(true);
+    expect(timeline.getSnapshot().state.visible).toBe(true);
   });
 
   it("finishes immediately when duration is zero", () => {
@@ -436,21 +351,13 @@ describe("createTimeline", () => {
     });
 
     const clock = new ManualClock();
-    const requestTick = vi.spyOn(
-      clock,
-      "requestTick",
-    );
+    const requestTick = vi.spyOn(clock, "requestTick");
 
-    const timeline = createTimeline(
-      definition,
-      { clock },
-    );
+    const timeline = createTimeline(definition, { clock });
 
     timeline.play();
 
-    expect(timeline.getSnapshot().status).toBe(
-      "finished",
-    );
+    expect(timeline.getSnapshot().status).toBe("finished");
     expect(requestTick).not.toHaveBeenCalled();
   });
 
@@ -461,17 +368,11 @@ describe("createTimeline", () => {
     const definition = defineTimeline({
       initialState: {},
       duration: 100,
-      cues: [
-        at(50, effect(first)),
-        at(100, effect(second)),
-      ],
+      cues: [at(50, effect(first)), at(100, effect(second))],
     });
 
     const clock = new ManualClock();
-    const timeline = createTimeline(
-      definition,
-      { clock },
-    );
+    const timeline = createTimeline(definition, { clock });
 
     timeline.play();
 
@@ -489,9 +390,7 @@ describe("createTimeline", () => {
 
     expect(first).toHaveBeenCalledTimes(1);
     expect(second).toHaveBeenCalledTimes(1);
-    expect(timeline.getSnapshot().status).toBe(
-      "finished",
-    );
+    expect(timeline.getSnapshot().status).toBe("finished");
   });
 
   it("runs crossed effects in definition order", () => {
@@ -523,19 +422,12 @@ describe("createTimeline", () => {
     });
 
     const clock = new ManualClock();
-    const timeline = createTimeline(
-      definition,
-      { clock },
-    );
+    const timeline = createTimeline(definition, { clock });
 
     timeline.play();
     clock.advance(100);
 
-    expect(calls).toEqual([
-      "first",
-      "second",
-      "third",
-    ]);
+    expect(calls).toEqual(["first", "second", "third"]);
   });
 
   it("does not repeat an effect after pausing and resuming", () => {
@@ -544,16 +436,11 @@ describe("createTimeline", () => {
     const definition = defineTimeline({
       initialState: {},
       duration: 100,
-      cues: [
-        at(50, effect(run)),
-      ],
+      cues: [at(50, effect(run))],
     });
 
     const clock = new ManualClock();
-    const timeline = createTimeline(
-      definition,
-      { clock },
-    );
+    const timeline = createTimeline(definition, { clock });
 
     timeline.play();
     clock.advance(50);
@@ -577,17 +464,11 @@ describe("createTimeline", () => {
     const definition = defineTimeline({
       initialState: {},
       duration: 120,
-      cues: [
-        at(50, effect(skipped)),
-        at(100, effect(reached)),
-      ],
+      cues: [at(50, effect(skipped)), at(100, effect(reached))],
     });
 
     const clock = new ManualClock();
-    const timeline = createTimeline(
-      definition,
-      { clock },
-    );
+    const timeline = createTimeline(definition, { clock });
 
     timeline.play();
     clock.advance(20);
@@ -609,16 +490,11 @@ describe("createTimeline", () => {
     const definition = defineTimeline({
       initialState: {},
       duration: 100,
-      cues: [
-        at(50, effect(run)),
-      ],
+      cues: [at(50, effect(run))],
     });
 
     const clock = new ManualClock();
-    const timeline = createTimeline(
-      definition,
-      { clock },
-    );
+    const timeline = createTimeline(definition, { clock });
 
     timeline.play();
     clock.advance(50);
@@ -637,16 +513,11 @@ describe("createTimeline", () => {
     const definition = defineTimeline({
       initialState: {},
       duration: 100,
-      cues: [
-        at(0, effect(run)),
-      ],
+      cues: [at(0, effect(run))],
     });
 
     const clock = new ManualClock();
-    const timeline = createTimeline(
-      definition,
-      { clock },
-    );
+    const timeline = createTimeline(definition, { clock });
 
     timeline.play();
     expect(run).toHaveBeenCalledTimes(1);
@@ -667,9 +538,7 @@ describe("createTimeline", () => {
         value: 0,
       },
       duration: 100,
-      cues: [
-        at(50, set("value", 1)),
-      ],
+      cues: [at(50, set("value", 1))],
     });
 
     const timeline = createTimeline(definition);
@@ -713,10 +582,7 @@ describe("createTimeline", () => {
     });
 
     const clock = new ManualClock();
-    const timeline = createTimeline(
-      definition,
-      { clock },
-    );
+    const timeline = createTimeline(definition, { clock });
 
     const listener = vi.fn();
 
@@ -747,10 +613,7 @@ describe("createTimeline", () => {
     });
 
     const clock = new ManualClock();
-    const timeline = createTimeline(
-      definition,
-      { clock },
-    );
+    const timeline = createTimeline(definition, { clock });
 
     const listener = vi.fn();
 
@@ -840,17 +703,14 @@ describe("createTimeline", () => {
     const observedStatuses: string[] = [];
 
     const listener = vi.fn(() => {
-      observedStatuses.push(
-        timeline.getSnapshot().status,
-      );
+      observedStatuses.push(timeline.getSnapshot().status);
     });
 
     timeline.subscribe(listener);
 
     timeline.dispose();
 
-    const disposedSnapshot =
-      timeline.getSnapshot();
+    const disposedSnapshot = timeline.getSnapshot();
 
     expect(disposedSnapshot).toEqual({
       currentTime: 0,
@@ -862,15 +722,11 @@ describe("createTimeline", () => {
     });
 
     expect(listener).toHaveBeenCalledTimes(1);
-    expect(observedStatuses).toEqual([
-      "disposed",
-    ]);
+    expect(observedStatuses).toEqual(["disposed"]);
 
     timeline.dispose();
 
-    expect(timeline.getSnapshot()).toBe(
-      disposedSnapshot,
-    );
+    expect(timeline.getSnapshot()).toBe(disposedSnapshot);
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
@@ -880,16 +736,11 @@ describe("createTimeline", () => {
     const definition = defineTimeline({
       initialState: {},
       duration: 100,
-      cues: [
-        at(50, effect(run)),
-      ],
+      cues: [at(50, effect(run))],
     });
 
     const clock = new ManualClock();
-    const timeline = createTimeline(
-      definition,
-      { clock },
-    );
+    const timeline = createTimeline(definition, { clock });
 
     timeline.play();
     clock.advance(25);
@@ -899,15 +750,11 @@ describe("createTimeline", () => {
     const disposedSnapshot = timeline.getSnapshot();
 
     expect(disposedSnapshot.currentTime).toBe(25);
-    expect(disposedSnapshot.status).toBe(
-      "disposed",
-    );
+    expect(disposedSnapshot.status).toBe("disposed");
 
     clock.advance(100);
 
-    expect(timeline.getSnapshot()).toBe(
-      disposedSnapshot,
-    );
+    expect(timeline.getSnapshot()).toBe(disposedSnapshot);
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -917,9 +764,7 @@ describe("createTimeline", () => {
         value: 0,
       },
       duration: 100,
-      cues: [
-        at(50, set("value", 1)),
-      ],
+      cues: [at(50, set("value", 1))],
     });
 
     const timeline = createTimeline(definition);
@@ -932,9 +777,7 @@ describe("createTimeline", () => {
     timeline.play();
     timeline.pause();
 
-    expect(timeline.getSnapshot()).toBe(
-      disposedSnapshot,
-    );
+    expect(timeline.getSnapshot()).toBe(disposedSnapshot);
 
     expect(timeline.getSnapshot()).toEqual({
       currentTime: 0,

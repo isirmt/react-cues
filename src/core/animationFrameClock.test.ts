@@ -20,23 +20,14 @@ describe("AnimationFrameClock", () => {
   });
 
   it("requests an animation frame and runs the tick callback", () => {
-    let scheduledCallback:
-      | FrameRequestCallback
-      | undefined;
+    let scheduledCallback: FrameRequestCallback | undefined;
 
-    const requestFrame = vi.fn(
-      (
-        callback: FrameRequestCallback,
-      ): number => {
-        scheduledCallback = callback;
-        return 42;
-      },
-    );
+    const requestFrame = vi.fn((callback: FrameRequestCallback): number => {
+      scheduledCallback = callback;
+      return 42;
+    });
 
-    vi.stubGlobal(
-      "requestAnimationFrame",
-      requestFrame,
-    );
+    vi.stubGlobal("requestAnimationFrame", requestFrame);
 
     const tick = vi.fn();
     const clock = new AnimationFrameClock();
@@ -47,9 +38,7 @@ describe("AnimationFrameClock", () => {
     expect(tick).not.toHaveBeenCalled();
 
     if (scheduledCallback === undefined) {
-      throw new Error(
-        "animation frame callback was not scheduled",
-      );
+      throw new Error("animation frame callback was not scheduled");
     }
 
     scheduledCallback(16);
@@ -59,30 +48,16 @@ describe("AnimationFrameClock", () => {
   });
 
   it("returns a function that cancels the requested frame", () => {
-    const requestFrame = vi.fn(
-      (
-        _callback: FrameRequestCallback,
-      ): number => 73,
-    );
+    const requestFrame = vi.fn((_callback: FrameRequestCallback): number => 73);
 
-    const cancelFrame = vi.fn(
-      (_frameId: number): void => {},
-    );
+    const cancelFrame = vi.fn((_frameId: number): void => {});
 
-    vi.stubGlobal(
-      "requestAnimationFrame",
-      requestFrame,
-    );
-    vi.stubGlobal(
-      "cancelAnimationFrame",
-      cancelFrame,
-    );
+    vi.stubGlobal("requestAnimationFrame", requestFrame);
+    vi.stubGlobal("cancelAnimationFrame", cancelFrame);
 
     const clock = new AnimationFrameClock();
 
-    const cancelTick = clock.requestTick(
-      vi.fn(),
-    );
+    const cancelTick = clock.requestTick(vi.fn());
 
     expect(cancelFrame).not.toHaveBeenCalled();
 

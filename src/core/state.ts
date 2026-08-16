@@ -2,12 +2,9 @@ import type { TimelineDefinition } from "./definition";
 
 export function resolveStateAt<State extends object>(
   definition: TimelineDefinition<State>,
-  time: number
+  time: number,
 ): Readonly<State> {
-  const currentTime = clampTimelineTime(
-    time,
-    definition.duration
-  );
+  const currentTime = clampTimelineTime(time, definition.duration);
 
   let state = {
     ...definition.initialState,
@@ -31,18 +28,10 @@ export function resolveStateAt<State extends object>(
   return state;
 }
 
-export function clampTimelineTime(
-  time: number,
-  duration: number,
-): number {
+export function clampTimelineTime(time: number, duration: number): number {
   if (!Number.isFinite(time)) {
-    throw new RangeError(
-      "time must be a finite number",
-    );
+    throw new RangeError("time must be a finite number");
   }
 
-  return Math.min(
-    Math.max(time, 0),
-    duration,
-  );
+  return Math.min(Math.max(time, 0), duration);
 }

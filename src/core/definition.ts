@@ -1,7 +1,4 @@
-import type {
-  EffectAction,
-  StateAction,
-} from "./actions";
+import type { EffectAction, StateAction } from "./actions";
 import type { Cue } from "./cue";
 
 type StateActionFor<State extends object> = {
@@ -9,11 +6,9 @@ type StateActionFor<State extends object> = {
 }[keyof State];
 
 type TimelineActionFor<State extends object> =
-  | StateActionFor<State>
-  | EffectAction;
+  StateActionFor<State> | EffectAction;
 
-type TimelineCue<State extends object> =
-  Cue<TimelineActionFor<State>>;
+type TimelineCue<State extends object> = Cue<TimelineActionFor<State>>;
 
 export interface DefineTimelineOptions<State extends object> {
   readonly initialState: State;
@@ -43,11 +38,7 @@ export function defineTimeline<State extends object>(
     };
   });
 
-  indexedCues.sort(
-    (a, b) =>
-      a.cue.time - b.cue.time ||
-      a.index - b.index,
-  );
+  indexedCues.sort((a, b) => a.cue.time - b.cue.time || a.index - b.index);
 
   const cues = indexedCues.map(({ cue }) => cue);
   const lastCueTime = cues.at(-1)?.time ?? 0;
@@ -63,16 +54,11 @@ export function defineTimeline<State extends object>(
     initialState: { ...options.initialState },
     duration,
     cues,
-  }
+  };
 }
 
-function assertValidTime(
-  value: number,
-  label: string,
-): void {
+function assertValidTime(value: number, label: string): void {
   if (!Number.isFinite(value) || value < 0) {
-    throw new RangeError(
-      `${label} must be a finite, non-negative number`,
-    );
+    throw new RangeError(`${label} must be a finite, non-negative number`);
   }
 }

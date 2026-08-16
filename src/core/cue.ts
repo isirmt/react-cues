@@ -1,8 +1,6 @@
 import type { TimelineAction } from "./actions";
 
-export interface Cue<
-  Action extends TimelineAction = TimelineAction,
-> {
+export interface Cue<Action extends TimelineAction = TimelineAction> {
   readonly time: number;
   readonly action: Action;
 }

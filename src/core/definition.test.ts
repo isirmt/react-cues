@@ -18,12 +18,9 @@ describe("defineTimeline", () => {
     expect(definition.initialState).toEqual({
       step: 0,
     });
-    expect(definition.cues).toEqual([
-      earlyCue,
-      lateCue,
-    ]);
+    expect(definition.cues).toEqual([earlyCue, lateCue]);
     expect(definition.duration).toBe(2000);
-  })
+  });
 
   it("preserves input order for cues at the same time", () => {
     const firstCue = at(1000, set("value", 1));
@@ -36,10 +33,7 @@ describe("defineTimeline", () => {
       cues: [firstCue, secondCue],
     });
 
-    expect(definition.cues).toEqual([
-      firstCue,
-      secondCue,
-    ]);
+    expect(definition.cues).toEqual([firstCue, secondCue]);
   });
 
   it("uses an explicitly configured duration", () => {
@@ -48,9 +42,7 @@ describe("defineTimeline", () => {
         visible: false,
       },
       duration: 5000,
-      cues: [
-        at(1000, set("visible", true)),
-      ],
+      cues: [at(1000, set("visible", true))],
     });
 
     expect(definition.duration).toBe(5000);
@@ -65,11 +57,7 @@ describe("defineTimeline", () => {
     expect(definition.duration).toBe(0);
   });
 
-  it.each([
-    -1,
-    Number.NaN,
-    Number.POSITIVE_INFINITY,
-  ])(
+  it.each([-1, Number.NaN, Number.POSITIVE_INFINITY])(
     "rejects an invalid cue time: %s",
     (time) => {
       expect(() =>
@@ -77,19 +65,13 @@ describe("defineTimeline", () => {
           initialState: {
             visible: false,
           },
-          cues: [
-            at(time, set("visible", true)),
-          ],
+          cues: [at(time, set("visible", true))],
         }),
       ).toThrow(RangeError);
     },
   );
 
-  it.each([
-    -1,
-    Number.NaN,
-    Number.POSITIVE_INFINITY,
-  ])(
+  it.each([-1, Number.NaN, Number.POSITIVE_INFINITY])(
     "rejects an invalid duration: %s",
     (duration) => {
       expect(() =>
@@ -109,9 +91,7 @@ describe("defineTimeline", () => {
           visible: false,
         },
         duration: 1000,
-        cues: [
-          at(1001, set("visible", true)),
-        ],
+        cues: [at(1001, set("visible", true))],
       }),
     ).toThrow(RangeError);
   });
