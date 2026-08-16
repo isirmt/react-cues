@@ -5,6 +5,7 @@ export { ManualClock } from "./core/manualClock";
 export { AnimationFrameClock } from "./core/animationFrameClock";
 export { createTimeline } from "./core/timeline";
 export { useTimelineSnapshot } from "./react/useTimelineSnapshot";
+export { useTimeline } from "./react/useTimeline";
 
 export type {
   EffectAction,
@@ -30,3 +31,5 @@ export type {
   TimelineListener,
   TimelineUnsubscribe,
 } from "./core/timeline";
+
+export type { UseTimelineResult } from "./react/useTimeline";
