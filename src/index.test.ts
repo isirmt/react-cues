@@ -2,13 +2,16 @@ import { describe, expect, it, vi } from "vitest";
 import {
   AnimationFrameClock,
   ManualClock,
+  animate,
   at,
   createTimeline,
+  createWaapiAnimationDriver,
   defineTimeline,
   effect,
   set,
   useTimeline,
   useTimelineSnapshot,
+  useWaapiTimeline,
   type TimelineStatus,
 } from "./index";
 
@@ -24,6 +27,12 @@ describe("package exports", () => {
     const clock = new AnimationFrameClock();
 
     expect(clock).toBeInstanceOf(AnimationFrameClock);
+  });
+
+  it("exports animation APIs", () => {
+    expect(animate).toBeTypeOf("function");
+    expect(createWaapiAnimationDriver).toBeTypeOf("function");
+    expect(useWaapiTimeline).toBeTypeOf("function");
   });
 
   it("supports a complete timeline workflow through the public API", () => {
