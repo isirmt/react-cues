@@ -1,11 +1,28 @@
 import { describe, expect, it, vi } from "vitest";
-import { effect, set } from "./actions";
+import { animate, effect, set } from "./actions";
+import type { AnimationDriver } from "./animationController";
 import { at } from "./cue";
 import { defineTimeline } from "./definition";
 import { createTimeline } from "./timeline";
 import { ManualClock } from "./manualClock";
 
 describe("createTimeline", () => {
+  function createAnimationDriver() {
+    const sync = vi.fn();
+    const dispose = vi.fn();
+
+    const driver: AnimationDriver = {
+      sync,
+      dispose,
+    };
+
+    return {
+      driver,
+      sync,
+      dispose,
+    };
+  }
+
   it("starts idle at zero with zero-time cues applied", () => {
     const definition = defineTimeline({
       initialState: {
@@ -811,5 +828,159 @@ describe("createTimeline", () => {
       unsubscribe();
       unsubscribe();
     }).not.toThrow();
+  });
+
+  it("does not sync animations while creating the timeline", () => {
+    const definition = defineTimeline({
+      initialState: {},
+      cues: [
+        at(
+          100,
+          animate("sparkle", [{ opacity: 0 }, { opacity: 1 }], {
+            duration: 100,
+          }),
+        ),
+      ],
+    });
+
+    const { driver, sync } = createAnimationDriver();
+
+    createTimeline(definition, {
+      animationDriver: driver,
+    });
+
+    expect(sync).not.toHaveBeenCalled();
+  });
+
+  it("syncs animations when seeking forward and backward", () => {
+    const action = animate(
+      "sparkle",
+      [
+        {
+          transform: "translateY(0)",
+        },
+        {
+          transform: "translateY(-40px)",
+        },
+      ],
+      {
+        duration: 100,
+      },
+    );
+
+    const definition = defineTimeline({
+      initialState: {},
+      cues: [at(100, action)],
+    });
+
+    const { driver, sync } = createAnimationDriver();
+
+    const timeline = createTimeline(definition, {
+      animationDriver: driver,
+    });
+
+    timeline.seek(150);
+
+    expect(sync).toHaveBeenNthCalledWith(1, [
+      {
+        cueIndex: 0,
+        startTime: 100,
+        action,
+        position: {
+          phase: "active",
+          localTime: 50,
+        },
+      },
+    ]);
+
+    timeline.seek(50);
+
+    expect(sync).toHaveBeenNthCalledWith(2, [
+      {
+        cueIndex: 0,
+        startTime: 100,
+        action,
+        position: {
+          phase: "before",
+          localTime: null,
+        },
+      },
+    ]);
+  });
+
+  it("syncs animations during playback", () => {
+    const action = animate("background", [{ opacity: 0 }, { opacity: 1 }], {
+      duration: 100,
+    });
+
+    const definition = defineTimeline({
+      initialState: {},
+      cues: [at(100, action)],
+    });
+
+    const clock = new ManualClock();
+    const { driver, sync } = createAnimationDriver();
+
+    const timeline = createTimeline(definition, {
+      clock,
+      animationDriver: driver,
+    });
+
+    timeline.play();
+
+    expect(sync).toHaveBeenNthCalledWith(1, [
+      {
+        cueIndex: 0,
+        startTime: 100,
+        action,
+        position: {
+          phase: "before",
+          localTime: null,
+        },
+      },
+    ]);
+
+    clock.advance(150);
+
+    expect(sync).toHaveBeenNthCalledWith(2, [
+      {
+        cueIndex: 0,
+        startTime: 100,
+        action,
+        position: {
+          phase: "active",
+          localTime: 50,
+        },
+      },
+    ]);
+  });
+
+  it("disposes the animation driver only once", () => {
+    const action = animate("background", [{ opacity: 0 }, { opacity: 1 }], {
+      duration: 100,
+    });
+
+    const definition = defineTimeline({
+      initialState: {},
+      cues: [at(100, action)],
+    });
+
+    const { driver, sync, dispose } = createAnimationDriver();
+
+    const timeline = createTimeline(definition, {
+      animationDriver: driver,
+    });
+
+    timeline.seek(150);
+
+    expect(sync).toHaveBeenCalledOnce();
+
+    timeline.dispose();
+    timeline.dispose();
+    timeline.seek(50);
+    timeline.play();
+
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(sync).toHaveBeenCalledOnce();
   });
 });

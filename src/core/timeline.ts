@@ -3,6 +3,10 @@ import type { CancelTick, Clock } from "./clock";
 import type { TimelineDefinition } from "./definition";
 import { clampTimelineTime, resolveStateAt } from "./state";
 import type { TimelineSnapshot, TimelineStatus } from "./timelineTypes";
+import {
+  createAnimationController,
+  type AnimationDriver,
+} from "./animationController";
 
 export type TimelineListener = () => void;
 export type TimelineUnsubscribe = () => void;
@@ -22,6 +26,7 @@ export interface Timeline<State extends object> {
 
 export interface CreateTimelineOptions {
   readonly clock?: Clock;
+  readonly animationDriver?: AnimationDriver;
 }
 
 export function createTimeline<State extends object>(
@@ -29,6 +34,10 @@ export function createTimeline<State extends object>(
   options: CreateTimelineOptions = {},
 ): Timeline<State> {
   const clock = options.clock ?? new AnimationFrameClock();
+  const animationController =
+    options.animationDriver === undefined
+      ? undefined
+      : createAnimationController(definition, options.animationDriver);
 
   let snapshot: TimelineSnapshot<State> = {
     currentTime: 0,
@@ -70,6 +79,8 @@ export function createTimeline<State extends object>(
       status,
       state: resolveStateAt(definition, currentTime),
     };
+
+    animationController?.update(currentTime);
 
     notifyListeners();
   }
@@ -214,9 +225,13 @@ export function createTimeline<State extends object>(
     cancelScheduledTick();
 
     try {
-      updateSnapshot(snapshot.currentTime, "disposed");
+      animationController?.dispose();
     } finally {
-      listeners.clear();
+      try {
+        updateSnapshot(snapshot.currentTime, "disposed");
+      } finally {
+        listeners.clear();
+      }
     }
   }
 
