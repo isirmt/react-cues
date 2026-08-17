@@ -2,7 +2,7 @@
 
 A declarative timeline and temporal state engine for React.
 
-> Experimental: This package is currently in alpha. APIs may change before `1.0.0`.
+> Experimental: This package is in early development. APIs may change before `1.0.0`.
 
 ## Features
 

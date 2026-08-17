@@ -1,9 +1,8 @@
 {
   "name": "@isirmt/react-cues",
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.0",
   "publishConfig": {
-    "access": "public",
-    "tag": "alpha"
+    "access": "public"
   },
   "description": "Declarative timeline and temporal state engine for React",
   "keywords": [
