@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { set } from "./actions";
+import { animate, set } from "./actions";
 import { at } from "./cue";
 import { defineTimeline } from "./definition";
 
@@ -94,5 +94,74 @@ describe("defineTimeline", () => {
         cues: [at(1001, set("visible", true))],
       }),
     ).toThrow(RangeError);
+  });
+
+  it("infers duration from the end of an animation cue", () => {
+    const definition = defineTimeline({
+      initialState: {},
+      cues: [
+        at(
+          1000,
+          animate("sparkle", [{ opacity: 0 }, { opacity: 1 }], {
+            duration: 500,
+          }),
+        ),
+      ],
+    });
+
+    expect(definition.duration).toBe(1500);
+  });
+
+  it("uses the latest cue end when inferring duration", () => {
+    const animationCue = at(
+      1000,
+      animate(
+        "background",
+        [
+          {
+            transform: "translateY(-100%)",
+          },
+          {
+            transform: "translateY(0)",
+          },
+        ],
+        {
+          duration: 4000,
+        },
+      ),
+    );
+
+    const laterStateCue = at(3000, set("visible", true));
+
+    const definition = defineTimeline({
+      initialState: {
+        visible: false,
+      },
+      cues: [laterStateCue, animationCue],
+    });
+
+    expect(definition.duration).toBe(5000);
+    expect(definition.cues).toEqual([animationCue, laterStateCue]);
+  });
+
+  it("rejects animations that end after the configured duration", () => {
+    expect(() =>
+      defineTimeline({
+        initialState: {},
+        duration: 1200,
+        cues: [
+          at(
+            1000,
+            animate("sparkle", [{ opacity: 0 }, { opacity: 1 }], {
+              duration: 500,
+            }),
+          ),
+        ],
+      }),
+    ).toThrow(
+      new RangeError(
+        "duration must be greater than or equal to every cue end time",
+      ),
+    );
   });
 });

@@ -1,4 +1,4 @@
-import type { EffectAction, StateAction } from "./actions";
+import type { AnimationAction, EffectAction, StateAction } from "./actions";
 import type { Cue } from "./cue";
 
 type StateActionFor<State extends object> = {
@@ -6,7 +6,7 @@ type StateActionFor<State extends object> = {
 }[keyof State];
 
 type TimelineActionFor<State extends object> =
-  StateActionFor<State> | EffectAction;
+  StateActionFor<State> | EffectAction | AnimationAction;
 
 type TimelineCue<State extends object> = Cue<TimelineActionFor<State>>;
 
@@ -29,8 +29,27 @@ export function defineTimeline<State extends object>(
     assertValidTime(options.duration, "duration");
   }
 
+  let requiredDuration = 0;
   const indexedCues = options.cues.map((cue, index) => {
     assertValidTime(cue.time, `cues[${index}].time`);
+
+    let cueEndTime = cue.time;
+
+    if (cue.action.type === "animate") {
+      const animationDuration = cue.action.options.duration;
+
+      if (!Number.isFinite(animationDuration) || animationDuration <= 0) {
+        throw new RangeError(
+          `cues[${index}].action.options.duration must be a finite, positive number`,
+        );
+      }
+
+      cueEndTime += animationDuration;
+
+      assertValidTime(cueEndTime, `cues[${index}].endTime`);
+    }
+
+    requiredDuration = Math.max(requiredDuration, cueEndTime);
 
     return {
       cue,
@@ -41,12 +60,11 @@ export function defineTimeline<State extends object>(
   indexedCues.sort((a, b) => a.cue.time - b.cue.time || a.index - b.index);
 
   const cues = indexedCues.map(({ cue }) => cue);
-  const lastCueTime = cues.at(-1)?.time ?? 0;
-  const duration = options.duration ?? lastCueTime;
+  const duration = options.duration ?? requiredDuration;
 
-  if (lastCueTime > duration) {
+  if (requiredDuration > duration) {
     throw new RangeError(
-      "duration must be greater than or equal to the last cue time",
+      "duration must be greater than or equal to every cue end time",
     );
   }
 
