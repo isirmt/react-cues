@@ -14,7 +14,21 @@ export interface EffectAction {
   readonly run: EffectCallback;
 }
 
-export type TimelineAction = StateAction | EffectAction;
+export type AnimationTargetId = string;
+
+export interface TimelineAnimationOptions {
+  readonly duration: number;
+  readonly easing?: string;
+}
+
+export interface AnimationAction {
+  readonly type: "animate";
+  readonly target: AnimationTargetId;
+  readonly keyframes: readonly Keyframe[];
+  readonly options: TimelineAnimationOptions;
+}
+
+export type TimelineAction = StateAction | EffectAction | AnimationAction;
 
 export function set<Key extends PropertyKey, Value>(
   key: Key,
@@ -31,5 +45,30 @@ export function effect(run: EffectCallback): EffectAction {
   return {
     type: "effect",
     run,
+  };
+}
+
+export function animate(
+  target: AnimationTargetId,
+  keyframes: readonly Keyframe[],
+  options: TimelineAnimationOptions,
+): AnimationAction {
+  if (target.trim().length === 0) {
+    throw new TypeError("target must be a non-empty string");
+  }
+
+  if (keyframes.length < 2) {
+    throw new RangeError("keyframes must contain at least two frames");
+  }
+
+  if (!Number.isFinite(options.duration) || options.duration <= 0) {
+    throw new RangeError("duration must be a finite, positive number");
+  }
+
+  return {
+    type: "animate",
+    target,
+    keyframes,
+    options,
   };
 }
