@@ -11,6 +11,7 @@ A declarative timeline and temporal state engine for React.
 - Run effects only during forward playback
 - Subscribe to snapshots from React
 - Use the core timeline independently from React
+- Build seekable continuous animations through the Web Animations API
 
 ## Installation
 
@@ -80,6 +81,87 @@ export function Demo() {
         onChange={(event) => {
           timeline.seek(Number(event.currentTarget.value));
         }}
+      />
+    </section>
+  );
+}
+```
+
+### WAAPI
+
+Use `animate()` to place continuous animation clips on the timeline.
+
+```tsx
+import {
+  animate,
+  at,
+  defineTimeline,
+  useWaapiTimeline,
+} from "@isirmt/react-cues";
+
+const changeBackground = animate(
+  "background",
+  [{ backgroundColor: "#0f172a" }, { backgroundColor: "#2563eb" }],
+  { duration: 4000, easing: "linear" },
+);
+
+const showSparkle = animate(
+  "sparkle",
+  [
+    { opacity: 0, transform: "translateY(20px)" },
+    { opacity: 1, transform: "translateY(0)" },
+  ],
+  { duration: 500, easing: "ease-out" },
+);
+
+const moveSparkle = animate(
+  "sparkle",
+  [
+    { transform: "translateY(0) scale(1)" },
+    { transform: "translateY(-40px) scale(1.4)" },
+  ],
+  { duration: 1000, easing: "ease-in-out" },
+);
+
+const definition = defineTimeline({
+  initialState: {},
+  cues: [at(0, changeBackground), at(1500, showSparkle), at(2500, moveSparkle)],
+});
+
+export function WaapiDemo() {
+  const { timeline, snapshot, bind } = useWaapiTimeline(definition);
+
+  return (
+    <section
+      ref={bind("background")}
+      style={{
+        paddingTop: 64,
+        color: "white",
+        backgroundColor: "#0f172a",
+      }}
+    >
+      <span
+        ref={bind("sparkle")}
+        style={{
+          display: "inline-block",
+          fontSize: 64,
+          opacity: 0,
+        }}
+      >
+        ✦
+      </span>
+
+      <div>
+        <button onClick={() => timeline.play()}>Play</button>
+        <button onClick={() => timeline.pause()}>Pause</button>
+      </div>
+
+      <input
+        type="range"
+        min={0}
+        max={snapshot.duration}
+        value={snapshot.currentTime}
+        onChange={(event) => timeline.seek(Number(event.currentTarget.value))}
       />
     </section>
   );
