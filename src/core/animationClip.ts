@@ -1,3 +1,7 @@
+import type { AnimationAction } from "./actions";
+import type { TimelineDefinition } from "./definition";
+import { clampTimelineTime } from "./state";
+
 export type AnimationClipPosition =
   | {
       readonly phase: "before";
@@ -11,6 +15,13 @@ export type AnimationClipPosition =
       readonly phase: "after";
       readonly localTime: number;
     };
+
+export interface ResolvedAnimationClip {
+  readonly cueIndex: number;
+  readonly startTime: number;
+  readonly action: AnimationAction;
+  readonly position: AnimationClipPosition;
+}
 
 export function resolveAnimationClipPosition(
   currentTime: number,
@@ -37,4 +48,32 @@ export function resolveAnimationClipPosition(
     phase: "active",
     localTime,
   };
+}
+
+export function resolveAnimationClipsAt<State extends object>(
+  definition: TimelineDefinition<State>,
+  time: number,
+): readonly ResolvedAnimationClip[] {
+  const currentTime = clampTimelineTime(time, definition.duration);
+
+  const clips: ResolvedAnimationClip[] = [];
+
+  definition.cues.forEach((cue, cueIndex) => {
+    if (cue.action.type !== "animate") {
+      return;
+    }
+
+    clips.push({
+      cueIndex,
+      startTime: cue.time,
+      action: cue.action,
+      position: resolveAnimationClipPosition(
+        currentTime,
+        cue.time,
+        cue.action.options.duration,
+      ),
+    });
+  });
+
+  return clips;
 }
