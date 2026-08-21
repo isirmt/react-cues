@@ -361,7 +361,7 @@ describe("createTimeline", () => {
     expect(timeline.getSnapshot().state.visible).toBe(true);
   });
 
-  it("finishes immediately when duration is zero", () => {
+  it("finishes immediately when duration is zero, even when looping", () => {
     const definition = defineTimeline({
       initialState: {},
       duration: 0,
@@ -371,12 +371,117 @@ describe("createTimeline", () => {
     const clock = new ManualClock();
     const requestTick = vi.spyOn(clock, "requestTick");
 
-    const timeline = createTimeline(definition, { clock });
+    const timeline = createTimeline(definition, {
+      clock,
+      loop: true,
+    });
 
     timeline.play();
 
     expect(timeline.getSnapshot().status).toBe("finished");
     expect(requestTick).not.toHaveBeenCalled();
+  });
+
+  it("loops back to the beginning and keeps playing", () => {
+    const definition = defineTimeline({
+      initialState: {
+        active: false,
+      },
+      duration: 100,
+      cues: [at(60, set("active", true))],
+    });
+
+    const clock = new ManualClock();
+    const timeline = createTimeline(definition, {
+      clock,
+      loop: true,
+    });
+
+    timeline.play();
+    clock.advance(150);
+
+    expect(timeline.loop).toBe(true);
+    expect(timeline.getSnapshot()).toEqual({
+      currentTime: 50,
+      duration: 100,
+      status: "playing",
+      state: {
+        active: false,
+      },
+    });
+  });
+
+  it("runs effects once for every crossed loop", () => {
+    const run = vi.fn();
+
+    const definition = defineTimeline({
+      initialState: {},
+      duration: 100,
+      cues: [at(25, effect(run))],
+    });
+
+    const clock = new ManualClock();
+    const timeline = createTimeline(definition, {
+      clock,
+      loop: true,
+    });
+
+    timeline.play();
+    clock.advance(250);
+
+    expect(timeline.currentTime).toBe(50);
+    expect(run).toHaveBeenCalledTimes(3);
+  });
+
+  it("enables looping during playback", () => {
+    const definition = defineTimeline({
+      initialState: {},
+      duration: 100,
+      cues: [],
+    });
+
+    const clock = new ManualClock();
+    const timeline = createTimeline(definition, { clock });
+
+    timeline.play();
+    clock.advance(50);
+
+    timeline.loop = true;
+    clock.advance(60);
+
+    expect(timeline.loop).toBe(true);
+    expect(timeline.currentTime).toBe(10);
+    expect(timeline.getSnapshot().status).toBe("playing");
+  });
+
+  it("disables looping without losing the current loop position", () => {
+    const definition = defineTimeline({
+      initialState: {},
+      duration: 100,
+      cues: [],
+    });
+
+    const clock = new ManualClock();
+    const timeline = createTimeline(definition, {
+      clock,
+      loop: true,
+    });
+
+    timeline.play();
+    clock.advance(125);
+
+    expect(timeline.currentTime).toBe(25);
+
+    timeline.loop = false;
+    clock.advance(74);
+
+    expect(timeline.currentTime).toBe(99);
+    expect(timeline.getSnapshot().status).toBe("playing");
+
+    clock.advance(1);
+
+    expect(timeline.currentTime).toBe(100);
+    expect(timeline.getSnapshot().status).toBe("finished");
   });
 
   it("runs effects when playback crosses their times", () => {

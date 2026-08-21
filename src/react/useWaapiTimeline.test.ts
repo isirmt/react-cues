@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { animate } from "../core/actions";
 import { at } from "../core/cue";
 import { defineTimeline } from "../core/definition";
+import { ManualClock } from "../core/manualClock";
 import type { WaapiAnimationHandle } from "../waapi/driver";
 import { useWaapiTimeline } from "./useWaapiTimeline";
 
@@ -213,5 +214,48 @@ describe("useWaapiTimeline", () => {
 
     warn.mockRestore();
     vi.unstubAllEnvs();
+  });
+
+  it("passes the initial loop option to the timeline", () => {
+    const definition = createDefinition(0);
+
+    const { result } = renderHook(() =>
+      useWaapiTimeline(definition, {
+        loop: true,
+      }),
+    );
+
+    expect(result.current.timeline.loop).toBe(true);
+  });
+
+  it("applies the looped local time to WAAPI animations", () => {
+    const definition = createDefinition(0);
+    const clock = new ManualClock();
+    const element = document.createElement("div");
+    const { createAnimation, getAnimation } = createFactory();
+
+    const { result } = renderHook(() =>
+      useWaapiTimeline(definition, {
+        clock,
+        loop: true,
+        waapi: {
+          createAnimation,
+        },
+      }),
+    );
+
+    const ref = result.current.bind<HTMLDivElement>("sparkle");
+
+    act(() => {
+      ref(element);
+    });
+
+    act(() => {
+      result.current.timeline.play();
+      clock.advance(750);
+    });
+
+    expect(result.current.timeline.currentTime).toBe(250);
+    expect(getAnimation(0).currentTime).toBe(250);
   });
 });

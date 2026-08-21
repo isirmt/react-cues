@@ -60,6 +60,7 @@ export function useWaapiTimeline<State extends object>(
 
   const timelineResult = useTimeline(definition, {
     ...(options.clock === undefined ? {} : { clock: options.clock }),
+    ...(options.loop === undefined ? {} : { loop: options.loop }),
     animationDriver: driver,
   });
 

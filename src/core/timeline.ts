@@ -15,6 +15,8 @@ export interface Timeline<State extends object> {
   readonly currentTime: number;
   readonly duration: number;
 
+  loop: boolean;
+
   subscribe(listener: TimelineListener): TimelineUnsubscribe;
 
   getSnapshot(): TimelineSnapshot<State>;
@@ -27,17 +29,23 @@ export interface Timeline<State extends object> {
 export interface CreateTimelineOptions {
   readonly clock?: Clock;
   readonly animationDriver?: AnimationDriver;
+  readonly loop?: boolean;
 }
 
 export function createTimeline<State extends object>(
   definition: TimelineDefinition<State>,
   options: CreateTimelineOptions = {},
 ): Timeline<State> {
+  if (options.loop !== undefined && typeof options.loop !== "boolean") {
+    throw new TypeError("loop must be a boolean");
+  }
+
   const clock = options.clock ?? new AnimationFrameClock();
   const animationController =
     options.animationDriver === undefined
       ? undefined
       : createAnimationController(definition, options.animationDriver);
+  let loop = options.loop ?? false;
 
   let snapshot: TimelineSnapshot<State> = {
     currentTime: 0,
@@ -85,16 +93,19 @@ export function createTimeline<State extends object>(
     notifyListeners();
   }
 
-  function runEffectsThrough(currentTime: number): void {
-    const previousEffectTime = effectCursor;
-    effectCursor = currentTime;
-
+  function runEffectsInRange(
+    previousEffectTime: number,
+    currentEffectTime: number,
+    cycleStart: number,
+  ): void {
     for (const cue of definition.cues) {
-      if (cue.time <= previousEffectTime) {
+      const effectTime = cycleStart + cue.time;
+
+      if (effectTime <= previousEffectTime) {
         continue;
       }
 
-      if (cue.time > currentTime) {
+      if (effectTime > currentEffectTime) {
         break;
       }
 
@@ -104,11 +115,42 @@ export function createTimeline<State extends object>(
     }
   }
 
-  function getPlaybackTime(): number {
-    return clampTimelineTime(
-      clock.now() - playbackStartedAt,
-      definition.duration,
-    );
+  function runEffectsThrough(playbackTime: number): void {
+    const previousEffectTime = effectCursor;
+
+    effectCursor = playbackTime;
+
+    if (!loop || definition.duration === 0) {
+      runEffectsInRange(previousEffectTime, playbackTime, 0);
+      return;
+    }
+
+    const firstCycle =
+      previousEffectTime === Number.NEGATIVE_INFINITY
+        ? 0
+        : Math.max(0, Math.floor(previousEffectTime / definition.duration));
+
+    const lastCycle = Math.floor(playbackTime / definition.duration);
+
+    for (let cycle = firstCycle; cycle <= lastCycle; cycle++) {
+      runEffectsInRange(
+        previousEffectTime,
+        playbackTime,
+        cycle * definition.duration,
+      );
+    }
+  }
+
+  function getPlaybackTime(clockTime = clock.now()): number {
+    return Math.max(clockTime - playbackStartedAt, 0);
+  }
+
+  function resolveCurrentTime(playbackTime: number): number {
+    if (!loop || definition.duration === 0) {
+      return clampTimelineTime(playbackTime, definition.duration);
+    }
+
+    return playbackTime % definition.duration;
   }
 
   function cancelScheduledTick(): void {
@@ -131,10 +173,11 @@ export function createTimeline<State extends object>(
       return;
     }
 
-    const currentTime = getPlaybackTime();
+    const playbackTime = getPlaybackTime();
+    const currentTime = resolveCurrentTime(playbackTime);
 
     const status: TimelineStatus =
-      currentTime === definition.duration ? "finished" : "playing";
+      !loop && currentTime === definition.duration ? "finished" : "playing";
 
     updateSnapshot(currentTime, status);
 
@@ -142,7 +185,7 @@ export function createTimeline<State extends object>(
       scheduleTick();
     }
 
-    runEffectsThrough(currentTime);
+    runEffectsThrough(loop ? playbackTime : currentTime);
   }
 
   function play(): void {
@@ -179,13 +222,40 @@ export function createTimeline<State extends object>(
 
     cancelScheduledTick();
 
-    const currentTime = getPlaybackTime();
+    const playbackTime = getPlaybackTime();
+    const currentTime = resolveCurrentTime(playbackTime);
+
     const status: TimelineStatus =
-      currentTime === definition.duration ? "finished" : "paused";
+      !loop && currentTime === definition.duration ? "finished" : "paused";
 
     updateSnapshot(currentTime, status);
 
-    runEffectsThrough(currentTime);
+    runEffectsThrough(loop ? playbackTime : currentTime);
+
+    effectCursor = currentTime;
+  }
+
+  function setLoop(nextLoop: boolean): void {
+    if (typeof nextLoop !== "boolean") {
+      throw new TypeError("loop must be a boolean");
+    }
+
+    if (snapshot.status === "disposed" || loop === nextLoop) {
+      return;
+    }
+
+    if (snapshot.status === "playing" && loop && !nextLoop) {
+      const clockTime = clock.now();
+      const playbackTime = getPlaybackTime(clockTime);
+      const currentTime = resolveCurrentTime(playbackTime);
+
+      runEffectsThrough(playbackTime);
+
+      playbackStartedAt = clockTime - currentTime;
+      effectCursor = currentTime;
+    }
+
+    loop = nextLoop;
   }
 
   function seek(time: number): void {
@@ -241,6 +311,12 @@ export function createTimeline<State extends object>(
     },
     get duration() {
       return snapshot.duration;
+    },
+    get loop() {
+      return loop;
+    },
+    set loop(nextLoop: boolean) {
+      setLoop(nextLoop);
     },
     getSnapshot() {
       return snapshot;
