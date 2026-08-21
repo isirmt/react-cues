@@ -168,4 +168,21 @@ describe("useWaapiTimeline", () => {
 
     expect(animation.cancel).toHaveBeenCalledOnce();
   });
+
+  it("warns when binding a target missing from the definition", () => {
+    const definition = createDefinition(0);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const { result } = renderHook(() => useWaapiTimeline(definition));
+
+    result.current.bind("missing");
+    result.current.bind("missing");
+
+    expect(warn).toHaveBeenCalledOnce();
+    expect(warn).toHaveBeenCalledWith(
+      '[@isirmt/react-cues] bind("missing") does not match any animation target in the timeline definition.',
+    );
+
+    warn.mockRestore();
+  });
 });
