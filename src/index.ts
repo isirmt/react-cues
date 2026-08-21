@@ -3,6 +3,7 @@ export { at } from "./core/cue";
 export { defineTimeline } from "./core/definition";
 export { ManualClock } from "./core/manualClock";
 export { AnimationFrameClock } from "./core/animationFrameClock";
+export { PlaybackRateClock } from "./core/playbackRateClock";
 export { createTimeline } from "./core/timeline";
 export { useTimelineSnapshot } from "./react/useTimelineSnapshot";
 export { useTimeline } from "./react/useTimeline";

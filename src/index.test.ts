@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   AnimationFrameClock,
   ManualClock,
+  PlaybackRateClock,
   animate,
   at,
   createTimeline,
@@ -27,6 +28,16 @@ describe("package exports", () => {
     const clock = new AnimationFrameClock();
 
     expect(clock).toBeInstanceOf(AnimationFrameClock);
+  });
+
+  it("exports PlaybackRateClock", () => {
+    const sourceClock = new ManualClock();
+    const clock = new PlaybackRateClock(sourceClock, 2);
+
+    sourceClock.advance(100);
+
+    expect(clock).toBeInstanceOf(PlaybackRateClock);
+    expect(clock.now()).toBe(200);
   });
 
   it("exports animation APIs", () => {
