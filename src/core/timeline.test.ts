@@ -5,6 +5,7 @@ import { at } from "./cue";
 import { defineTimeline } from "./definition";
 import { createTimeline } from "./timeline";
 import { ManualClock } from "./manualClock";
+import { PlaybackRateClock } from "./playbackRateClock";
 
 describe("createTimeline", () => {
   function createAnimationDriver() {
@@ -982,5 +983,31 @@ describe("createTimeline", () => {
 
     expect(dispose).toHaveBeenCalledOnce();
     expect(sync).toHaveBeenCalledOnce();
+  });
+
+  it("plays through a playback rate clock", () => {
+    const definition = defineTimeline({
+      initialState: {
+        active: false,
+      },
+      duration: 500,
+      cues: [at(100, set("active", true))],
+    });
+
+    const sourceClock = new ManualClock();
+    const clock = new PlaybackRateClock(sourceClock, 2);
+    const timeline = createTimeline(definition, { clock });
+
+    timeline.play();
+    sourceClock.advance(25);
+
+    expect(timeline.currentTime).toBe(50);
+    expect(timeline.getSnapshot().state.active).toBe(false);
+
+    clock.playbackRate = 0.5;
+    sourceClock.advance(100);
+
+    expect(timeline.currentTime).toBe(100);
+    expect(timeline.getSnapshot().state.active).toBe(true);
   });
 });
