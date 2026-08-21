@@ -98,7 +98,7 @@ export function useWaapiTimeline<State extends object>(
 
       return ref as RefCallback<ElementType>;
     };
-  }, [driver]);
+  }, [animationTargets, driver]);
 
   return useMemo(
     () => ({

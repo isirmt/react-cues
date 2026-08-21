@@ -185,4 +185,33 @@ describe("useWaapiTimeline", () => {
 
     warn.mockRestore();
   });
+
+  it("does not warn when binding a defined animation target", () => {
+    const definition = createDefinition(0);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const { result } = renderHook(() => useWaapiTimeline(definition));
+
+    result.current.bind("sparkle");
+
+    expect(warn).not.toHaveBeenCalled();
+
+    warn.mockRestore();
+  });
+
+  it("does not warn about missing targets in production", () => {
+    vi.stubEnv("NODE_ENV", "production");
+
+    const definition = createDefinition(0);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const { result } = renderHook(() => useWaapiTimeline(definition));
+
+    result.current.bind("missing");
+
+    expect(warn).not.toHaveBeenCalled();
+
+    warn.mockRestore();
+    vi.unstubAllEnvs();
+  });
 });
