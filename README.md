@@ -12,6 +12,8 @@ A declarative timeline and temporal state engine for React.
 - Subscribe to snapshots from React
 - Use the core timeline independently from React
 - Build seekable continuous animations through the Web Animations API
+- Change playback speed by wrapping any clock
+- Loop timelines and toggle looping during playback
 
 ## Installation
 
@@ -166,6 +168,26 @@ export function WaapiDemo() {
     </section>
   );
 }
+```
+
+### Playback speed and looping
+
+```ts
+import {
+  AnimationFrameClock,
+  PlaybackRateClock,
+  createTimeline,
+} from "@isirmt/react-cues";
+
+const clock = new PlaybackRateClock(new AnimationFrameClock(), 2);
+
+const timeline = createTimeline(definition, {
+  clock,
+  loop: true,
+});
+
+clock.playbackRate = 0.5;
+timeline.loop = false;
 ```
 
 ## Development
