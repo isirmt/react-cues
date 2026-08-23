@@ -31,6 +31,10 @@ export class PlaybackRateClock implements Clock {
   }
 
   set playbackRate(playbackRate: number) {
+    this.setPlaybackRate(playbackRate);
+  }
+
+  setPlaybackRate(playbackRate: number): void {
     validatePlaybackRate(playbackRate);
 
     const sourceTime = this.#sourceClock.now();

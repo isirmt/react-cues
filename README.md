@@ -186,8 +186,8 @@ const timeline = createTimeline(definition, {
   loop: true,
 });
 
-clock.playbackRate = 0.5;
-timeline.loop = false;
+clock.setPlaybackRate(0.5);
+timeline.setLoop(false);
 ```
 
 ## Development

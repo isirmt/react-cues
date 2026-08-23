@@ -16,6 +16,7 @@ export interface Timeline<State extends object> {
   readonly duration: number;
 
   loop: boolean;
+  setLoop(nextLoop: boolean): void;
 
   subscribe(listener: TimelineListener): TimelineUnsubscribe;
 
@@ -318,6 +319,7 @@ export function createTimeline<State extends object>(
     set loop(nextLoop: boolean) {
       setLoop(nextLoop);
     },
+    setLoop,
     getSnapshot() {
       return snapshot;
     },
