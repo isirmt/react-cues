@@ -446,7 +446,7 @@ describe("createTimeline", () => {
     timeline.play();
     clock.advance(50);
 
-    timeline.loop = true;
+    timeline.setLoop(true);
     clock.advance(60);
 
     expect(timeline.loop).toBe(true);
@@ -472,7 +472,7 @@ describe("createTimeline", () => {
 
     expect(timeline.currentTime).toBe(25);
 
-    timeline.loop = false;
+    timeline.setLoop(false);
     clock.advance(74);
 
     expect(timeline.currentTime).toBe(99);

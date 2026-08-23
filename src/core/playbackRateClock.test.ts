@@ -39,7 +39,7 @@ describe("PlaybackRateClock", () => {
 
     expect(clock.now()).toBe(100);
 
-    clock.playbackRate = 2;
+    clock.setPlaybackRate(2);
 
     expect(clock.now()).toBe(100);
 
@@ -47,7 +47,7 @@ describe("PlaybackRateClock", () => {
 
     expect(clock.now()).toBe(200);
 
-    clock.playbackRate = 0.5;
+    clock.setPlaybackRate(0.5);
 
     expect(clock.now()).toBe(200);
 
@@ -100,7 +100,7 @@ describe("PlaybackRateClock", () => {
       const clock = new PlaybackRateClock(sourceClock);
 
       expect(() => {
-        clock.playbackRate = playbackRate;
+        clock.setPlaybackRate(playbackRate);
       }).toThrow(RangeError);
 
       expect(clock.playbackRate).toBe(1);
